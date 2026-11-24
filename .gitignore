@@ -1,0 +1,6 @@
+data/
+results/**/*.pt
+.venv/
+__pycache__/
+.pytest_cache/
+docs
