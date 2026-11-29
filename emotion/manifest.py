@@ -1,5 +1,6 @@
 """Shared manifest for all datasets: path, label (index in EMOTIONS), split."""
 
+from collections.abc import Iterable
 from pathlib import Path
 
 import numpy as np
@@ -100,14 +101,18 @@ def build_expw_manifest(
     return assign_val_split(df[COLUMNS].reset_index(drop=True), val_frac, seed)
 
 
-def save_manifest(df: pd.DataFrame, path: Path, root: Path | None = None) -> None:
-    """Paths under root are saved relative (shareable across machines); others stay as is."""
+def relative_paths(paths: Iterable[str], root: Path | None = None) -> list[str]:
+    """Paths under root become relative (shareable across machines); others stay as is."""
     root = Path(root or PROJECT_ROOT).resolve()
+    paths = [Path(p) for p in paths]
+    return [p.relative_to(root).as_posix() if p.is_relative_to(root) else str(p) for p in paths]
+
+
+def save_manifest(df: pd.DataFrame, path: Path, root: Path | None = None) -> None:
+    """Save the manifest with image paths relative to root."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    images = [Path(p) for p in df.path]
-    relative = [p.relative_to(root).as_posix() if p.is_relative_to(root) else str(p) for p in images]
-    df.assign(path=relative).to_csv(path, index=False)
+    df.assign(path=relative_paths(df.path, root)).to_csv(path, index=False)
 
 
 def load_manifest(path: Path, root: Path | None = None) -> pd.DataFrame:
