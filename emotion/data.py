@@ -1,4 +1,4 @@
-"""Đọc ảnh theo manifest: loader cho nhánh deep, mảng ảnh xám cho nhánh KNN."""
+"""Load images from a manifest: loaders for deep models, gray arrays for KNN."""
 
 from collections.abc import Callable
 from pathlib import Path
@@ -17,6 +17,7 @@ IMAGENET_STD = (0.229, 0.224, 0.225)
 
 
 def _open_image(path: str | Path, mode: str) -> Image.Image:
+    """Open and convert; raise ValueError naming the unreadable path."""
     try:
         with Image.open(path) as image:
             return image.convert(mode)
@@ -25,11 +26,12 @@ def _open_image(path: str | Path, mode: str) -> Image.Image:
 
 
 def load_image(path: str | Path, size: int) -> Image.Image:
+    """Open as RGB and resize to size x size."""
     return _open_image(path, "RGB").resize((size, size), Image.Resampling.BILINEAR)
 
 
 def make_transform(train: bool, size: int = 112) -> Callable[[Image.Image], torch.Tensor]:
-    """Chỉ train mới có augmentation; val/test chỉ resize."""
+    """Augment train only; val/test just resize."""
     if train:
         steps = [
             transforms.RandomHorizontalFlip(),
@@ -45,6 +47,8 @@ def make_transform(train: bool, size: int = 112) -> Callable[[Image.Image], torc
 
 
 class EmotionDataset(Dataset):
+    """(image tensor, label) pairs from a manifest."""
+
     def __init__(self, df: pd.DataFrame, transform: Callable):
         self.paths = df.path.tolist()
         self.labels = df.label.tolist()
@@ -60,7 +64,7 @@ class EmotionDataset(Dataset):
 def make_loaders(
     df: pd.DataFrame, size: int = 112, batch_size: int = 64, num_workers: int = 2, seed: int = 0
 ) -> dict[str, DataLoader]:
-    """Khóa train/val/test. Train bỏ batch cuối bị thiếu (BatchNorm lỗi nếu batch còn 1 ảnh)."""
+    """Keys: train/val/test. Train drops the partial last batch (BatchNorm fails on 1 image)."""
     loaders = {}
     for split in ("train", "val", "test"):
         train = split == "train"
@@ -81,7 +85,7 @@ def make_loaders(
 
 
 def class_weights(labels: np.ndarray, num_classes: int = NUM_CLASSES) -> torch.Tensor:
-    """Tỉ lệ nghịch số ảnh, trung bình 1 trên các lớp có mặt; lớp vắng mặt nhận 0."""
+    """Inverse frequency, mean 1 over present classes; absent classes get 0."""
     counts = np.bincount(labels, minlength=num_classes)
     weights = np.divide(1.0, counts, out=np.zeros(len(counts)), where=counts > 0)
     weights /= weights[counts > 0].mean()
@@ -89,7 +93,7 @@ def class_weights(labels: np.ndarray, num_classes: int = NUM_CLASSES) -> torch.T
 
 
 def load_gray_images(df: pd.DataFrame, size: int = 48) -> tuple[np.ndarray, np.ndarray]:
-    """(N, size, size) float32 trong [0, 1] và nhãn (N,) int64."""
+    """(N, size, size) float32 in [0, 1] and int64 labels (N,)."""
     images = np.empty((len(df), size, size), dtype=np.float32)
     for i, path in enumerate(df.path):
         gray = _open_image(path, "L").resize((size, size), Image.Resampling.BILINEAR)

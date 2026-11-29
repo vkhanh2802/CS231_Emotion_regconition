@@ -1,4 +1,4 @@
-"""Dựng manifest và hình EDA. Chạy từ FinalProject/:
+"""Build manifests and EDA figures. Run from FinalProject/:
 
 python -m scripts.build_manifests --rafdb datasets/RAF_DB \
     --expw-labels datasets/label.lst --expw-images datasets/ExpwCleaned/train
@@ -7,12 +7,14 @@ python -m scripts.build_manifests --rafdb datasets/RAF_DB \
 import argparse
 from pathlib import Path
 
+from emotion import manifest
 from emotion.eda import plot_class_distribution, plot_sample_grid
 from emotion.labels import EMOTIONS
 from emotion.manifest import build_expw_manifest, build_rafdb_manifest, save_manifest
 
 
 def main(argv: list[str] | None = None) -> None:
+    """Build each dataset given on the command line."""
     parser = argparse.ArgumentParser(description="Dựng manifest và hình EDA.")
     parser.add_argument("--rafdb", type=Path)
     parser.add_argument("--expw-labels", type=Path)
@@ -34,6 +36,9 @@ def main(argv: list[str] | None = None) -> None:
     for name, build in builders.items():
         df = build()
         save_manifest(df, args.out / f"{name}.csv")
+        if not all(Path(p).is_relative_to(manifest.PROJECT_ROOT) for p in df.path):
+            print(f"CẢNH BÁO: ảnh của {name} nằm ngoài {manifest.PROJECT_ROOT}; "
+                  "manifest giữ đường dẫn tuyệt đối, máy khác không dùng được.")
         plot_class_distribution(df, args.eda / f"{name}_distribution.png")
         plot_sample_grid(df, args.eda / f"{name}_samples.png")
         table = df.groupby(["label", "split"]).size().unstack(fill_value=0)

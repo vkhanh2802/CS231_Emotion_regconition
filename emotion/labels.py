@@ -32,6 +32,7 @@ _ALIASES = {
 
 
 def normalize_label(name: str) -> int | None:
+    """Emotion name to index; contempt gives None, unknown names raise KeyError."""
     key = name.strip().lower()
     if key == "contempt":
         return None

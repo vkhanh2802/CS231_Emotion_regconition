@@ -23,7 +23,7 @@ def test_rafdb_manifest_maps_folder_to_label(fake_rafdb):
     assert set(df.columns) == {"path", "label", "split"}
     assert set(df.split) == {"train", "val", "test"}
     assert (df.split == "test").sum() == 7 and len(df) == 21
-    assert _row(df, "train_00001_aligned.jpg").label == EMOTIONS.index("sad")  # thư mục "5"
+    assert _row(df, "train_00001_aligned.jpg").label == EMOTIONS.index("sad")  # folder "5"
 
 
 def test_rafdb_missing_folder_raises(tmp_path):
@@ -33,15 +33,15 @@ def test_rafdb_missing_folder_raises(tmp_path):
 
 def test_expw_label_comes_from_label_file_not_filename(fake_expw):
     df = build_expw_manifest(*fake_expw)
-    # mã 0 trong label.lst, dù tên file là "afraid"
+    # code 0 in label.lst, although the filename says "afraid"
     assert _row(df, "afraid_00_0.png").label == EMOTIONS.index("anger")
-    assert len(df) == 40  # dòng nhãn không có ảnh bị bỏ qua
+    assert len(df) == 40  # label lines without images are skipped
 
 
 def test_expw_source_image_never_crosses_test(fake_expw):
     df = build_expw_manifest(*fake_expw, test_frac=0.25)
     source = df.path.map(lambda p: Path(p).stem.rsplit("_", 1)[0])
-    assert (df.split == "test").sum() == 10  # 5 ảnh gốc x 2 mặt
+    assert (df.split == "test").sum() == 10  # 5 sources x 2 faces
     assert not set(source[df.split == "test"]) & set(source[df.split != "test"])
 
 
@@ -67,7 +67,7 @@ def test_expw_empty_image_dir_raises(fake_expw, tmp_path):
 def test_expw_conflicting_label_lines_are_not_guessed(fake_expw):
     labels, images = fake_expw
     with labels.open("a", encoding="utf-8") as f:
-        f.write("afraid_00.png 0 0 0 48 48 50.0 3\n")  # cùng khóa afraid_00_0, nhãn khác
+        f.write("afraid_00.png 0 0 0 48 48 50.0 3\n")  # same key afraid_00_0, different label
     with pytest.raises(ValueError, match="afraid_00_0"):
         build_expw_manifest(labels, images)
 
@@ -97,6 +97,28 @@ def test_manifest_roundtrip(tmp_path, fake_rafdb):
     df = build_rafdb_manifest(fake_rafdb)
     save_manifest(df, tmp_path / "sub" / "m.csv")
     assert load_manifest(tmp_path / "sub" / "m.csv").equals(df)
+
+
+def test_saved_manifest_works_from_another_project_folder(tmp_path, fake_rafdb):
+    df = build_rafdb_manifest(fake_rafdb)
+    save_manifest(df, tmp_path / "m.csv", root=tmp_path)
+    saved = (tmp_path / "m.csv").read_text(encoding="utf-8").splitlines()[1:]
+    assert all(line.startswith("RAF_DB/") and "\\" not in line for line in saved)
+
+    other = tmp_path / "other"  # a teammate's machine
+    shutil.copytree(fake_rafdb, other / "RAF_DB")
+    moved = load_manifest(tmp_path / "m.csv", root=other)
+    assert all(Path(p).is_file() and Path(p).is_relative_to(other) for p in moved.path)
+    assert moved[["label", "split"]].equals(df[["label", "split"]])
+
+
+def test_script_warns_when_images_are_outside_project(fake_rafdb, tmp_path, monkeypatch, capsys):
+    args = ["--rafdb", str(fake_rafdb), "--out", str(tmp_path / "m"), "--eda", str(tmp_path / "e")]
+    main(args)
+    assert "CẢNH BÁO" in capsys.readouterr().out
+    monkeypatch.setattr("emotion.manifest.PROJECT_ROOT", tmp_path)
+    main(args)
+    assert "CẢNH BÁO" not in capsys.readouterr().out
 
 
 def test_eda_writes_pngs(tmp_path, fake_rafdb):

@@ -13,9 +13,9 @@ def _save(path, size, gray=False):
 
 @pytest.fixture
 def fake_rafdb(tmp_path):
-    """{train,test}/{1..7}/*_aligned.jpg, giống datasets/RAF_DB."""
+    """{train,test}/{1..7}/*_aligned.jpg, like datasets/RAF_DB."""
     root = tmp_path / "RAF_DB"
-    train_codes = [5, 1, 2, 3, 4, 6, 7] * 2  # train_00001 nằm trong thư mục "5"
+    train_codes = [5, 1, 2, 3, 4, 6, 7] * 2  # train_00001 is in folder "5"
     for i, code in enumerate(train_codes, 1):
         _save(root / "train" / str(code) / f"train_{i:05d}_aligned.jpg", 20)
     for i, code in enumerate(range(1, 8), 1):
@@ -25,7 +25,7 @@ def fake_rafdb(tmp_path):
 
 @pytest.fixture
 def fake_expw(tmp_path):
-    """(label_file, image_dir): 20 ảnh gốc x 2 mặt, thêm 5 dòng nhãn không có ảnh."""
+    """(label_file, image_dir): 20 sources x 2 faces, plus 5 label lines without images."""
     image_dir = tmp_path / "ExpwCleaned"
     lines = []
     face = 0

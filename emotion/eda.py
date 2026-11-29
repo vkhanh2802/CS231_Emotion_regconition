@@ -1,4 +1,4 @@
-"""Hình khám phá dữ liệu từ manifest."""
+"""EDA figures from a manifest."""
 
 from pathlib import Path
 
@@ -15,6 +15,7 @@ from emotion.labels import EMOTIONS
 
 
 def _save(fig, out_path: Path) -> None:
+    """Save the figure, then close it."""
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.tight_layout()
@@ -23,6 +24,7 @@ def _save(fig, out_path: Path) -> None:
 
 
 def plot_class_distribution(df: pd.DataFrame, out_path: Path) -> None:
+    """Bar chart of image counts per class and split."""
     counts = pd.crosstab(df.label, df.split).reindex(range(len(EMOTIONS)), fill_value=0)
     counts.index = list(EMOTIONS)
     fig, ax = plt.subplots(figsize=(10, 4.5))
@@ -35,7 +37,7 @@ def plot_class_distribution(df: pd.DataFrame, out_path: Path) -> None:
 
 
 def plot_sample_grid(df: pd.DataFrame, out_path: Path, per_class: int = 5, seed: int = 0) -> None:
-    """Mỗi hàng một lớp, ảnh chọn ngẫu nhiên. Dùng để soát nhãn bằng mắt."""
+    """Random samples, one row per class, to check labels by eye."""
     rng = np.random.default_rng(seed)
     fig, axes = plt.subplots(
         len(EMOTIONS), per_class, figsize=(1.6 * per_class, 1.8 * len(EMOTIONS)), squeeze=False

@@ -1,4 +1,4 @@
-"""Manifest chung cho mọi dataset: cột path, label (index trong EMOTIONS), split."""
+"""Shared manifest for all datasets: path, label (index in EMOTIONS), split."""
 
 from pathlib import Path
 
@@ -8,10 +8,11 @@ import pandas as pd
 from emotion.labels import EXPW_LABELS, RAFDB_LABELS, normalize_label
 
 COLUMNS = ["path", "label", "split"]
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
 def assign_val_split(df: pd.DataFrame, val_frac: float = 0.1, seed: int = 0) -> pd.DataFrame:
-    """Chuyển một phần train thành val, phân tầng theo lớp. Index của df phải không trùng."""
+    """Move part of train to val, stratified by class. df index must be unique."""
     df = df.copy()
     rng = np.random.default_rng(seed)
     for _, group in df[df.split == "train"].groupby("label"):
@@ -23,7 +24,7 @@ def assign_val_split(df: pd.DataFrame, val_frac: float = 0.1, seed: int = 0) -> 
 
 
 def build_rafdb_manifest(root: Path, val_frac: float = 0.1, seed: int = 0) -> pd.DataFrame:
-    """root/{train,test}/{1..7}/*.jpg, tên thư mục là mã nhãn gốc của RAF-DB."""
+    """root/{train,test}/{1..7}/*.jpg; the folder name is the RAF-DB label code."""
     root = Path(root).resolve()
     rows = []
     for split in ("train", "test"):
@@ -37,7 +38,7 @@ def build_rafdb_manifest(root: Path, val_frac: float = 0.1, seed: int = 0) -> pd
 
 
 def _read_expw_labels(label_file: Path) -> dict[str, tuple[str, int]]:
-    """'<tên ảnh gốc>_<face_id>' -> (tên ảnh gốc, label). Khóa có hai nhãn khác nhau bị bỏ."""
+    """'<source>_<face_id>' -> (source, label). Keys with conflicting labels are dropped."""
     labels, conflicts = {}, set()
     for line in Path(label_file).read_text(encoding="utf-8").splitlines():
         if not line.strip():
@@ -64,9 +65,9 @@ def build_expw_manifest(
     seed: int = 0,
     min_match: float = 0.99,
 ) -> pd.DataFrame:
-    """Ảnh mặt đã cắt image_dir/<ảnh gốc>_<face_id>.png ghép nhãn từ label.lst.
+    """Label cropped faces image_dir/<source>_<face_id>.png using label.lst.
 
-    Test được tách theo ảnh gốc; max_per_class chỉ áp cho phần còn lại.
+    Test is split by source image; max_per_class caps only the rest.
     """
     labels = _read_expw_labels(label_file)
     files = sorted(Path(image_dir).resolve().glob("*.png"))
@@ -99,11 +100,19 @@ def build_expw_manifest(
     return assign_val_split(df[COLUMNS].reset_index(drop=True), val_frac, seed)
 
 
-def save_manifest(df: pd.DataFrame, path: Path) -> None:
+def save_manifest(df: pd.DataFrame, path: Path, root: Path | None = None) -> None:
+    """Paths under root are saved relative (shareable across machines); others stay as is."""
+    root = Path(root or PROJECT_ROOT).resolve()
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(path, index=False)
+    images = [Path(p) for p in df.path]
+    relative = [p.relative_to(root).as_posix() if p.is_relative_to(root) else str(p) for p in images]
+    df.assign(path=relative).to_csv(path, index=False)
 
 
-def load_manifest(path: Path) -> pd.DataFrame:
-    return pd.read_csv(path)
+def load_manifest(path: Path, root: Path | None = None) -> pd.DataFrame:
+    """Return full paths for the current machine."""
+    root = Path(root or PROJECT_ROOT).resolve()
+    df = pd.read_csv(path)
+    df["path"] = [str(root / p) for p in df.path]
+    return df

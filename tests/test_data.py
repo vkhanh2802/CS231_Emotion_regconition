@@ -30,7 +30,7 @@ def test_corrupt_image_names_path(tmp_path):
 
 def test_dataset_item_shape_and_label(fake_rafdb):
     df = build_rafdb_manifest(fake_rafdb)
-    train = df[df.split == "train"]  # cố ý giữ index không liên tục
+    train = df[df.split == "train"]  # keep the non-contiguous index on purpose
     x, y = EmotionDataset(train, make_transform(False))[0]
     assert x.shape == (3, 112, 112) and x.dtype == torch.float32
     assert type(y) is int and y == train.label.iloc[0]
@@ -55,7 +55,7 @@ def test_eval_transform_normalizes_with_imagenet_stats():
 def test_train_loader_drops_last_batch(fake_rafdb):
     df = build_rafdb_manifest(fake_rafdb)
     n = int((df.split == "train").sum())
-    loaders = make_loaders(df, size=32, batch_size=n - 1, num_workers=0)  # dư 1 ảnh
+    loaders = make_loaders(df, size=32, batch_size=n - 1, num_workers=0)  # 1 image left over
     assert set(loaders) == {"train", "val", "test"}
     assert [len(x) for x, _ in loaders["train"]] == [n - 1]
     assert sum(len(y) for _, y in loaders["test"]) == (df.split == "test").sum()
