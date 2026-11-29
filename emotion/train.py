@@ -24,6 +24,7 @@ class TrainConfig:
     use_class_weights: bool = True
     device: str = "auto"
     seed: int = 0
+    patience: int | None = None  # stop after this many epochs without a better val macro-F1
 
 
 def resolve_device(device: str) -> str:
@@ -58,6 +59,8 @@ def predict_loader(model: nn.Module, loader: DataLoader, device: str) -> tuple[n
 
 def fit(model: nn.Module, loaders: dict[str, DataLoader], cfg: TrainConfig, out_dir: Path) -> pd.DataFrame:
     """Train, keep the epoch with the best val macro-F1 in best.pt and load it back; return history."""
+    if cfg.patience is not None and cfg.patience < 1:
+        raise ValueError(f"patience must be at least 1, got {cfg.patience}")
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     device = resolve_device(cfg.device)
@@ -73,7 +76,7 @@ def fit(model: nn.Module, loaders: dict[str, DataLoader], cfg: TrainConfig, out_
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=cfg.epochs)
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
 
-    rows, best_f1 = [], -1.0
+    rows, best_f1, best_epoch = [], -1.0, 0
     for epoch in range(1, cfg.epochs + 1):
         model.train()
         total_loss, correct, seen = 0.0, 0, 0
@@ -107,9 +110,12 @@ def fit(model: nn.Module, loaders: dict[str, DataLoader], cfg: TrainConfig, out_
         # written every epoch so an interrupted run keeps its history
         pd.DataFrame(rows).to_csv(out_dir / "history.csv", index=False)
         if report["macro_f1"] > best_f1:
-            best_f1 = report["macro_f1"]
+            best_f1, best_epoch = report["macro_f1"], epoch
             torch.save(model.state_dict(), out_dir / "best.pt")
         print(" ".join(f"{k}={v:.4f}" if k != "epoch" else f"epoch {v}/{cfg.epochs}" for k, v in rows[-1].items()))
+        if cfg.patience is not None and epoch - best_epoch >= cfg.patience:
+            print(f"early stop at epoch {epoch}: best was epoch {best_epoch} (val_macro_f1={best_f1:.4f})")
+            break
 
     model.load_state_dict(torch.load(out_dir / "best.pt", map_location=device, weights_only=True))
     return pd.DataFrame(rows)

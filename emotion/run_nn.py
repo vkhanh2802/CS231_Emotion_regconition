@@ -42,6 +42,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--test-manifest", type=Path, help="test on another dataset's test split")
     parser.add_argument("--epochs", type=int)
     parser.add_argument("--lr", type=float)
+    parser.add_argument("--patience", type=int, help="early stopping; off by default")
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--size", type=int, default=112)
     parser.add_argument("--device", default="auto")
@@ -54,6 +55,7 @@ def main(argv: list[str] | None = None) -> None:
         lr=default_lr if args.lr is None else args.lr,
         device=resolve_device(args.device),
         seed=args.seed,
+        patience=args.patience,
     )
 
     df = load_manifest(args.manifest)
@@ -74,6 +76,7 @@ def main(argv: list[str] | None = None) -> None:
     y_true, probs = predict_loader(model, test_loader, cfg.device)
     config = {
         **asdict(cfg),
+        "epochs_run": len(history),  # lower than epochs when stopped early
         "model": args.model,
         "manifest": args.manifest.as_posix(),
         "test_manifest": test_manifest.as_posix(),

@@ -56,6 +56,28 @@ def test_fit_ends_with_the_best_epoch_weights(tmp_path, loaders, monkeypatch):
     assert torch.equal(model.fc.weight, snapshots[0])
 
 
+@pytest.mark.parametrize("patience, epochs_run", [(2, 4), (None, 5)])
+def test_fit_stops_after_patience_epochs_without_improvement(tmp_path, loaders, monkeypatch, patience, epochs_run):
+    model, snapshots = ResNet18(), []
+    scores = iter([0.5, 0.6, 0.6, 0.4, 0.55])  # best at epoch 2; a tie is not an improvement
+
+    def scripted_report(cm):
+        snapshots.append(model.fc.weight.detach().clone())
+        return {"accuracy": 0.0, "macro_f1": next(scores)}
+
+    monkeypatch.setattr(train, "classification_report", scripted_report)
+    history = fit(model, loaders, TrainConfig(epochs=5, patience=patience, device="cpu"), tmp_path)
+    assert history.epoch.tolist() == list(range(1, epochs_run + 1))
+    assert len(pd.read_csv(tmp_path / "history.csv")) == epochs_run
+    assert torch.equal(model.fc.weight, snapshots[1])
+
+
+def test_fit_rejects_patience_below_one_before_writing(tmp_path, loaders):
+    with pytest.raises(ValueError, match="patience"):
+        fit(ResNet18(), loaders, TrainConfig(epochs=1, patience=0, device="cpu"), tmp_path / "run")
+    assert not (tmp_path / "run").exists()
+
+
 def test_predict_loader_returns_labels_and_probabilities(loaders):
     y, probs = predict_loader(ResNet18(), loaders["test"], "cpu")
     assert y.tolist() == loaders["test"].dataset.labels
@@ -99,12 +121,14 @@ def test_run_nn_defaults_overrides_and_other_test_manifest(tmp_path, manifest, m
     )
     test_args = ["--test-manifest", str(tmp_path / "other.csv")]
     run_nn.main(_args(manifest, tmp_path / "a", *test_args, model="resnet18_pretrained"))
-    run_nn.main(_args(manifest, tmp_path / "b", "--lr", "0.01", "--epochs", "2"))
+    run_nn.main(_args(manifest, tmp_path / "b", "--lr", "0.01", "--epochs", "2", "--patience", "7"))
 
-    assert [(c.lr, c.epochs) for c in seen] == [(3e-4, 15), (0.01, 2)]
+    assert [(c.lr, c.epochs, c.patience) for c in seen] == [(3e-4, 15, None), (0.01, 2, 7)]
     assert len(pd.read_csv(tmp_path / "a" / "predictions.csv")) == 3
     config = json.loads((tmp_path / "a" / "config.json").read_text(encoding="utf-8"))
     assert config["model"] == "resnet18_pretrained" and config["lr"] == 3e-4
+    config = json.loads((tmp_path / "b" / "config.json").read_text(encoding="utf-8"))
+    assert config["patience"] == 7 and config["epochs_run"] == 1  # the stub history has one row
 
 
 def test_run_nn_without_test_images_fails_before_training(tmp_path, manifest):
