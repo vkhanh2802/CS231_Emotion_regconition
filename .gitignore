@@ -1,5 +1,8 @@
 data/
+datasets/
+*.zip
 results/**/*.pt
+results/eda/*.png
 .venv/
 __pycache__/
 .pytest_cache/

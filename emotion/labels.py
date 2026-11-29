@@ -11,6 +11,16 @@ RAFDB_LABELS = {
     7: "neutral",
 }
 
+EXPW_LABELS = {
+    0: "angry",
+    1: "disgust",
+    2: "fear",
+    3: "happy",
+    4: "sad",
+    5: "surprise",
+    6: "neutral",
+}
+
 _ALIASES = {
     "happiness": "happy",
     "angry": "anger",
