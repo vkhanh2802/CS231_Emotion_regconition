@@ -11,6 +11,16 @@ RAFDB_LABELS = {
     7: "neutral",
 }
 
+EXPW_LABELS = {
+    0: "angry",
+    1: "disgust",
+    2: "fear",
+    3: "happy",
+    4: "sad",
+    5: "surprise",
+    6: "neutral",
+}
+
 _ALIASES = {
     "happiness": "happy",
     "angry": "anger",
@@ -22,6 +32,7 @@ _ALIASES = {
 
 
 def normalize_label(name: str) -> int | None:
+    """Emotion name to index; contempt gives None, unknown names raise KeyError."""
     key = name.strip().lower()
     if key == "contempt":
         return None

@@ -1,8 +1,10 @@
-data/
+data/*
+!data/manifests/
+datasets/
+*.zip
 results/**/*.pt
-results/**/.png
+results/eda/*.png
 .venv/
 __pycache__/
 .pytest_cache/
 docs
-datasets/

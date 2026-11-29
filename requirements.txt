@@ -6,3 +6,4 @@ torch
 torchvision
 pytest
 scikit-learn
+ipykernel
