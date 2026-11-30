@@ -1,28 +1,16 @@
+"""Run the classical KNN baselines with the same manifest and result format as run_nn."""
+
 import argparse
 import csv
 from pathlib import Path
+
 import numpy as np
 
-try:
-    from emotion.data import load_gray_images
-except ModuleNotFoundError as exc:
-    if exc.name != "emotion.data":
-        raise
-    from emotion.knn_inputs import load_gray_images
+from emotion.data import load_gray_images
 from emotion.features import hog_batch
 from emotion.knn import KNNClassifier
-try:
-    from emotion.labels import NUM_CLASSES
-except ModuleNotFoundError as exc:
-    if exc.name != "emotion.labels":
-        raise
-    from emotion.knn_inputs import NUM_CLASSES
-try:
-    from emotion.manifest import load_manifest
-except ModuleNotFoundError as exc:
-    if exc.name != "emotion.manifest":
-        raise
-    from emotion.knn_inputs import load_manifest
+from emotion.labels import NUM_CLASSES
+from emotion.manifest import load_manifest
 from emotion.metrics import classification_report, confusion_matrix
 from emotion.pca import PCA
 from emotion.results_io import write_run
@@ -43,17 +31,17 @@ def _extract_features(df, features_mode: str) -> tuple[np.ndarray, np.ndarray]:
 
 def main(argv: list[str] | None = None) -> dict:
     parser = argparse.ArgumentParser(description="Run KNN emotion classification.")
-    parser.add_argument("--manifest", required=True, help="Path to train/val manifest CSV.")
+    parser.add_argument("--manifest", type=Path, required=True, help="Path to train/val manifest CSV.")
     parser.add_argument(
         "--features",
         required=True,
         choices=["pixel_pca", "hog"],
         help="Feature representation.",
     )
-    parser.add_argument("--out-dir", required=True, help="Output directory.")
+    parser.add_argument("--out-dir", type=Path, required=True, help="Output directory.")
     parser.add_argument(
         "--test-manifest",
-        default=None,
+        type=Path,
         help="Optional separate manifest CSV for test split.",
     )
     parser.add_argument("--pca-dims", type=int, default=100, help="PCA target dimensions.")
@@ -66,9 +54,6 @@ def main(argv: list[str] | None = None) -> dict:
     args = parser.parse_args(argv)
 
     ks = sorted({int(x.strip()) for x in args.ks.split(",") if x.strip()})
-    out_dir = Path(args.out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-
     df_main = load_manifest(args.manifest)
     df_train = df_main[df_main["split"] == "train"].reset_index(drop=True)
     df_val = df_main[df_main["split"] == "val"].reset_index(drop=True)
@@ -78,6 +63,10 @@ def main(argv: list[str] | None = None) -> dict:
     else:
         df_test_src = df_main
     df_test = df_test_src[df_test_src["split"] == "test"].reset_index(drop=True)
+    for split, frame in (("train", df_train), ("val", df_val), ("test", df_test)):
+        if frame.empty:
+            source = args.test_manifest if split == "test" and args.test_manifest else args.manifest
+            raise ValueError(f"no {split} images in {source}")
 
     X_train, y_train = _extract_features(df_train, args.features)
     X_val, y_val = _extract_features(df_val, args.features)
@@ -119,7 +108,8 @@ def main(argv: list[str] | None = None) -> dict:
                 best_k = k
                 best_metric = metric
 
-    with open(out_dir / "k_curve.csv", "w", newline="", encoding="utf-8") as f:
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    with open(args.out_dir / "k_curve.csv", "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         writer.writerow(["k", "metric", "val_macro_f1"])
         for k, metric, score in curve_rows:
@@ -133,20 +123,21 @@ def main(argv: list[str] | None = None) -> dict:
     probs = best_clf.proba_from_neighbors(indices)
 
     config = {
-        "model": f"knn_{args.features}",
+        "model": "knn",
         "features": args.features,
+        "size": 48 if args.features == "pixel_pca" else 64,
         "pca_dims": pca_used_dims,
         "best_k": best_k,
         "best_metric": best_metric,
         "val_macro_f1": float(best_score),
-        "manifest": str(args.manifest),
-        "test_manifest": str(args.test_manifest or args.manifest),
+        "manifest": args.manifest.as_posix(),
+        "test_manifest": (args.test_manifest or args.manifest).as_posix(),
         "num_classes": NUM_CLASSES,
         "seed": args.seed,
     }
 
-    return write_run(
-        out_dir=out_dir,
+    metrics = write_run(
+        out_dir=args.out_dir,
         config=config,
         y_true=y_test,
         y_pred=y_pred,
@@ -154,6 +145,8 @@ def main(argv: list[str] | None = None) -> dict:
         paths=df_test["path"].tolist(),
         history=None,
     )
+    print(f"test: accuracy={metrics['accuracy']:.4f} macro_f1={metrics['macro_f1']:.4f} -> {args.out_dir}")
+    return metrics
 
 
 if __name__ == "__main__":
