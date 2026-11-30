@@ -1,5 +1,3 @@
-"""Load images from a manifest: loaders for deep models, gray arrays for KNN."""
-
 from collections.abc import Callable
 from pathlib import Path
 

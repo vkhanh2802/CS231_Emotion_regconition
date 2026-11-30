@@ -1,5 +1,3 @@
-"""Shared manifest for all datasets: path, label (index in EMOTIONS), split."""
-
 from collections.abc import Iterable
 from pathlib import Path
 

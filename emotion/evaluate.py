@@ -1,9 +1,3 @@
-"""Test an already trained deep run on another manifest, without training. Run from FinalProject/:
-
-python -m emotion.evaluate --run-dir results/resnet18_rafdb_to_rafdb \
-    --test-manifest data/manifests/expw.csv --out-dir results/resnet18_rafdb_to_expw
-"""
-
 import argparse
 from pathlib import Path
 

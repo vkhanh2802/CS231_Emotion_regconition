@@ -1,8 +1,3 @@
-"""Summary table and figures from the run folders. Run from FinalProject/:
-
-python -m emotion.report --results-dir results
-"""
-
 import argparse
 import json
 from pathlib import Path

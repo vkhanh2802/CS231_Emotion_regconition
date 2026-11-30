@@ -11,3 +11,5 @@ __pycache__/
 docs
 *.json
 *.csv
+!data/manifests/rafdb.csv
+!data/manifests/expw.csv

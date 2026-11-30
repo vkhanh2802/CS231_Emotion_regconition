@@ -1,9 +1,3 @@
-"""Build manifests and EDA figures. Run from FinalProject/:
-
-python -m scripts.build_manifests --rafdb datasets/RAF_DB \
-    --expw-labels datasets/label.lst --expw-images datasets/ExpwCleaned/train
-"""
-
 import argparse
 from pathlib import Path
 

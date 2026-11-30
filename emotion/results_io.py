@@ -1,5 +1,3 @@
-"""Shared output files of one experiment run, the same for every model."""
-
 import json
 from collections.abc import Sequence
 from pathlib import Path

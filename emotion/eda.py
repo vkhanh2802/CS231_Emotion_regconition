@@ -1,5 +1,3 @@
-"""EDA figures from a manifest."""
-
 from pathlib import Path
 
 import matplotlib

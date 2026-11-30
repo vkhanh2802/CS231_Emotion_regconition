@@ -1,5 +1,3 @@
-"""Training loop and inference shared by the deep models."""
-
 from dataclasses import dataclass
 from pathlib import Path
 

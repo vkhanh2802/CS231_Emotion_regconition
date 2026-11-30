@@ -1,5 +1,3 @@
-"""Self-coded ResNet18. Attribute names match torchvision so its weights load directly."""
-
 import torch
 from torch import nn
 
@@ -63,8 +61,8 @@ class ResNet18(nn.Module):
 
 
 def load_imagenet_weights(model: ResNet18) -> ResNet18:
-    """Copy torchvision's ImageNet weights, keeping our fc. Downloads them on first use."""
-    from torchvision import models  # only needed here; the network itself is self-coded
+    """Copy torchvision's ImageNet weights, keeping our fc."""
+    from torchvision import models  
 
     state = models.resnet18(weights="IMAGENET1K_V1").state_dict()
     state = {k: v for k, v in state.items() if not k.startswith("fc.")}

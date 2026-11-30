@@ -1,8 +1,3 @@
-"""Train one deep model and write its run folder. Run from FinalProject/:
-
-python -m emotion.run_nn --manifest data/manifests/rafdb.csv --model resnet18 --out-dir results/resnet18_rafdb
-"""
-
 import argparse
 from dataclasses import asdict
 from pathlib import Path

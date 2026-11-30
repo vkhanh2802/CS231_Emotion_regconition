@@ -1,8 +1,3 @@
-"""Emotion of one face image from a trained deep run. Run from FinalProject/:
-
-python -m emotion.predict --image face.jpg --run-dir results/resnet18_pretrained_rafdb_to_rafdb
-"""
-
 import argparse
 import json
 from pathlib import Path

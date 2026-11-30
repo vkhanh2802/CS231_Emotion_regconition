@@ -1,5 +1,3 @@
-"""Confusion matrix and classification report in numpy."""
-
 import numpy as np
 
 from emotion.labels import NUM_CLASSES
