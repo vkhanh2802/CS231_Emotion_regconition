@@ -2,6 +2,9 @@ import numpy as np
 import pytest
 from PIL import Image
 
+from emotion import run_nn
+from emotion.manifest import build_rafdb_manifest, save_manifest
+
 _RNG = np.random.default_rng(0)
 
 
@@ -21,6 +24,17 @@ def fake_rafdb(tmp_path):
     for i, code in enumerate(range(1, 8), 1):
         _save(root / "test" / str(code) / f"test_{i:04d}_aligned.jpg", 20)
     return root
+
+
+@pytest.fixture
+def trained_run(tmp_path, fake_rafdb):
+    """Run folder of a one-epoch ResNet18 trained on tmp_path/m.csv."""
+    save_manifest(build_rafdb_manifest(fake_rafdb), tmp_path / "m.csv")
+    run_nn.main([
+        "--manifest", str(tmp_path / "m.csv"), "--model", "resnet18", "--out-dir", str(tmp_path / "run"),
+        "--epochs", "1", "--batch-size", "3", "--size", "32", "--device", "cpu",
+    ])
+    return tmp_path / "run"
 
 
 @pytest.fixture

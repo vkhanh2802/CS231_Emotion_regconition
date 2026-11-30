@@ -3,8 +3,11 @@ data/*
 datasets/
 *.zip
 results/**/*.pt
-results/eda/*.png
+*.png
+notebooks/
 .venv/
 __pycache__/
 .pytest_cache/
 docs
+*.json
+*.csv
