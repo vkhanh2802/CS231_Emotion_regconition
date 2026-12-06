@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phân loại cảm xúc khuôn mặt · CS231</title>
+  <meta name="description" content="Demo đồ án CS231: phân loại 7 cảm xúc khuôn mặt bằng KNN với HOG, CNN và ResNet-18, chạy ngay trên trình duyệt.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <div class="page">
+    <div class="masthead">
+      <span>Đồ án CS231</span>
+      <span>Nhập môn Thị giác máy tính</span>
+    </div>
+
+    <header class="intro">
+      <h1>Phân loại cảm xúc khuôn mặt</h1>
+      <p class="lede">Chọn một ảnh có mặt người. Trình duyệt tìm khuôn mặt, cắt và chuẩn hóa vùng mặt, rồi mô hình được chọn gán xác suất cho bảy cảm xúc: tức giận, ghê tởm, sợ hãi, vui vẻ, bình thường, buồn và ngạc nhiên.</p>
+    </header>
+
+    <main class="grid">
+      <div class="col-input">
+        <figure class="fig">
+          <div class="tools">
+            <label class="btn primary" for="file">Chọn ảnh<input id="file" type="file" accept="image/*" hidden></label>
+            <span class="hint">hoặc kéo thả, hoặc dán ảnh</span>
+          </div>
+          <div class="frame canvas-wrap" id="drop">
+            <canvas id="view" width="640" height="480" aria-label="Ảnh đã chọn, khung vàng là vùng mặt tìm được"></canvas>
+            <p class="empty" id="empty">Chưa có ảnh</p>
+          </div>
+          <figcaption><b>Hình 1.</b> Ảnh đầu vào. Khung vàng là vùng mặt tìm được; khung nét đứt nghĩa là không tìm thấy mặt và đang dùng phần giữa ảnh.</figcaption>
+        </figure>
+
+        <figure class="fig">
+          <div class="frame pipeline">
+            <div class="sub"><canvas id="crop-rgb" width="112" height="112"></canvas><span>(a) 112×112 màu</span></div>
+            <div class="sub"><canvas id="crop-gray" width="64" height="64" class="px"></canvas><span>(b) 64×64 xám</span></div>
+            <div class="sub"><canvas id="crop-hog" width="256" height="256"></canvas><span>(c) HOG, ô 8×8</span></div>
+          </div>
+          <figcaption><b>Hình 2.</b> Dữ liệu mỗi mô hình nhận vào. CNN và ResNet-18 dùng (a). KNN dùng (c), tính từ (b): mỗi vạch là hướng cạnh trội trong một ô 8×8 điểm ảnh, vạch càng dài thì cạnh càng mạnh. Ghép 49 khối ô thành vector 1.764 chiều.</figcaption>
+        </figure>
+      </div>
+
+      <div class="col-output">
+        <fieldset class="models">
+          <legend>Mô hình</legend>
+          <div class="tabs">
+            <input type="radio" name="model" id="m-knn" value="knn"><label for="m-knn">KNN + HOG</label>
+            <input type="radio" name="model" id="m-cnn" value="cnn"><label for="m-cnn">CNN</label>
+            <input type="radio" name="model" id="m-resnet" value="resnet18" checked><label for="m-resnet">ResNet-18</label>
+            <input type="radio" name="model" id="m-all" value="all"><label for="m-all">So sánh cả ba</label>
+          </div>
+        </fieldset>
+        <p class="note" id="note" role="status"></p>
+
+        <dl class="summary" id="summary" aria-live="polite"></dl>
+
+        <figure class="fig">
+          <div class="frame plot" id="plot"></div>
+          <figcaption id="plot-caption"></figcaption>
+        </figure>
+      </div>
+    </main>
+
+    <footer class="foot">
+      <p><b>Phương pháp.</b> Ảnh được xử lý hoàn toàn trong trình duyệt và không tải lên máy chủ. Vùng mặt tìm bằng MediaPipe Face Detector. Ba mô hình được huấn luyện trên RAF-DB và chạy bằng ONNX Runtime Web.</p>
+    </footer>
+  </div>
+</body>
+</html>

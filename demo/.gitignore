@@ -1,0 +1,7 @@
+.vercel
+.env*
+
+# regenerate with scripts/export_demo.py; sample faces come from RAF-DB (research-only license)
+models/
+test/*.jpg
+test/fixture.json
