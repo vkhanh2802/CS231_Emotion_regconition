@@ -5,9 +5,9 @@ const EMOTIONS = ["Tức giận", "Ghê tởm", "Sợ hãi", "Vui vẻ", "Bình 
 const MEAN = [0.485, 0.456, 0.406], STD = [0.229, 0.224, 0.225];
 
 const MODELS = {
-  knn: { name: "KNN + HOG", short: "KNN + HOG", size: "19,5 MB", how: "tỉ lệ phiếu của 15 láng giềng gần nhất trong tập huấn luyện" },
-  cnn: { name: "CNN tự thiết kế", short: "CNN", size: "4,7 MB", how: "softmax của bảy điểm số đầu ra" },
-  resnet18: { name: "ResNet-18", short: "ResNet-18", size: "44,7 MB", how: "softmax của bảy điểm số đầu ra" },
+  knn: { name: "KNN + HOG", short: "KNN + HOG", how: "tỉ lệ phiếu của 15 láng giềng gần nhất trong tập huấn luyện" },
+  cnn: { name: "CNN tự thiết kế", short: "CNN", how: "softmax của bảy điểm số đầu ra" },
+  resnet18: { name: "ResNet-18", short: "ResNet-18", how: "softmax của bảy điểm số đầu ra" },
 };
 
 const $ = (id) => document.getElementById(id);
@@ -168,7 +168,7 @@ async function predict() {
   if (!hasFace) { render(key, null); return; }
   const keys = key === "all" ? KEYS : [key];
   const need = keys.filter((k) => !cache[k === "knn" ? "knnData" : k]);
-  if (need.length) say(`Đang tải ${need.map((k) => `${MODELS[k].name} (${MODELS[k].size})`).join(", ")}…`);
+  if (need.length) say(`Đang tải ${need.map((k) => MODELS[k].name).join(", ")}…`);
   try {
     const results = {};
     for (const k of keys) results[k] = await run(k);
