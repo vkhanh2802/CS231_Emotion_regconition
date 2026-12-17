@@ -35,13 +35,21 @@ const detector = () => once("face", async () => {
   });
 });
 
-const session = (key) => once(key, () => ort.InferenceSession.create(`models/${key}.onnx`, { executionProviders: ["wasm"] }));
+// ORT wasm does not like two sessions being created at once
+let creating = Promise.resolve();
+const session = (key) => once(key, () => {
+  const s = creating.then(() => ort.InferenceSession.create(`models/${key}.onnx`, { executionProviders: ["wasm"] }));
+  creating = s.catch(() => {});
+  return s.then((v) => (ready.add(key), v));
+});
+const ready = new Set();
 
 const knnData = () => once("knnData", async () => {
   const get = async (f) => { const r = await fetch(`models/${f}`); if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`); return r; };
   const meta = await (await get("knn_hog.json")).json();
   const [bank, labels] = await Promise.all(["knn_hog_bank.u8", "knn_hog_labels.u8"].map(async (f) => new Uint8Array(await (await get(f)).arrayBuffer())));
   if (bank.length !== meta.n * meta.dim || labels.length !== meta.n) throw new Error("dữ liệu KNN bị thiếu");
+  ready.add("knn");
   return { meta, bank, labels };
 });
 
@@ -167,7 +175,7 @@ async function predict() {
   const key = selected();
   if (!hasFace) { render(key, null); return; }
   const keys = key === "all" ? KEYS : [key];
-  const need = keys.filter((k) => !cache[k === "knn" ? "knnData" : k]);
+  const need = keys.filter((k) => !ready.has(k));
   if (need.length) say(`Đang tải ${need.map((k) => MODELS[k].name).join(", ")}…`);
   try {
     const results = {};
@@ -265,3 +273,7 @@ render(selected(), null);
 
 let resizeTimer;
 window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => render(...last), 120); });
+
+// Download while the user is still picking a photo: detector + default model first, the rest after
+detector().catch(() => {});
+session(selected()).then(() => session("cnn")).then(knnData).catch(() => {});

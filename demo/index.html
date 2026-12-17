@@ -40,10 +40,10 @@
         <figure class="fig">
           <div class="frame pipeline">
             <div class="sub"><canvas id="crop-rgb" width="112" height="112"></canvas><span>(a) 112×112 màu</span></div>
-            <div class="sub"><canvas id="crop-gray" width="64" height="64" class="px"></canvas><span>(b) 64×64 xám</span></div>
-            <div class="sub"><canvas id="crop-hog" width="256" height="256"></canvas><span>(c) HOG, ô 8×8</span></div>
+            <canvas id="crop-gray" width="64" height="64" hidden></canvas>
+            <div class="sub"><canvas id="crop-hog" width="256" height="256"></canvas><span>(b) HOG, ô 8×8</span></div>
           </div>
-          <figcaption><b>Hình 2.</b> Dữ liệu mỗi mô hình nhận vào. CNN và ResNet-18 dùng (a). KNN dùng (c), tính từ (b): mỗi vạch là hướng cạnh trội trong một ô 8×8 điểm ảnh, vạch càng dài thì cạnh càng mạnh. Ghép 49 khối ô thành vector 1.764 chiều.</figcaption>
+          <figcaption><b>Hình 2.</b> Dữ liệu mỗi mô hình nhận vào. CNN và ResNet-18 dùng (a), KNN dùng (b).</figcaption>
         </figure>
       </div>
 
